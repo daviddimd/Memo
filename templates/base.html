@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{% block title %}Memo{% endblock %}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #1c1c1e;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .phone-container {
+            width: 100%;
+            max-width: 412px;
+            height: 100vh;
+            background-color: #000000;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+        }
+
+        @media (min-height: 700px) and (min-width: 450px) {
+            .phone-container {
+                height: 846px;
+                border-radius: 42px;
+                border: 12px solid #2c2c2e;
+            }
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            background-color: #000000;
+            box-sizing: border-box;
+        }
+        .screen.active { 
+            display: flex; 
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 24px 110px 24px;
+            box-sizing: border-box;
+            -webkit-overflow-scrolling: touch; 
+        }
+
+        .content::-webkit-scrollbar {
+            display: none;
+        }
+
+        .top-bar {
+            height: 74px;
+            padding: 24px 24px 10px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #000000;
+            z-index: 10;
+        }
+
+        .app-title {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .icon-profile {
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            background: #1c1c1e;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #2c2c2e;
+            color: #8e8e93;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .icon-profile:hover {
+            color: #ffffff;
+            border-color: #48484a;
+        }
+
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 84px;
+            background: rgba(28, 28, 30, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: 20px;
+            z-index: 90;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            color: #8e8e93;
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: 500;
+            transition: color 0.2s;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            font-family: inherit;
+        }
+
+        .nav-item svg {
+            stroke: #8e8e93;
+            transition: stroke 0.2s;
+        }
+
+        .nav-item.active {
+            color: #ffffff;
+        }
+
+        .nav-item.active svg {
+            stroke: #ffffff;
+        }
+
+        .menu-list {
+            background: #1c1c1e;
+            border-radius: 14px;
+            overflow: hidden;
+            margin: 0 24px 24px 24px;
+        }
+
+        .menu-item {
+            width: 100%;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 400;
+            border: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: transparent;
+            font-family: inherit;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item span {
+            color: #8e8e93;
+        }
+
+        .menu-item.danger {
+            color: #ff453a;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding: 0 4px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .calendar-day-header {
+            font-size: 12px;
+            font-weight: 600;
+            color: #8e8e93;
+            padding-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .calendar-day {
+            height: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 15px;
+            font-weight: 400;
+            color: #ffffff;
+            border-radius: 50%;
+            text-decoration: none;
+            position: relative;
+        }
+
+        .calendar-day.has-event::after {
+            content: '';
+            position: absolute;
+            bottom: 4px;
+            width: 4px;
+            height: 4px;
+            background-color: #ff9500;
+            border-radius: 50%;
+        }
+
+        .calendar-day.active {
+            background-color: #ffffff;
+            color: #000000;
+            font-weight: 600;
+        }
+
+        .calendar-day.active.has-event::after {
+            background-color: #000000;
+        }
+
+        @keyframes pulsoAlerta {
+            0% { box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.4); background-color: #1c1c1e; }
+            50% { box-shadow: 0 0 12px 4px rgba(255, 69, 58, 0.2); background-color: #2c1214; }
+            100% { box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.4); background-color: #1c1c1e; }
+        }
+
+        .alerta-inminente {
+            animation: pulsoAlerta 2s infinite ease-in-out;
+            border-left: 4px solid #ff453a !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container">
+        
+        {% block content %}{% endblock %}
+
+        <nav class="bottom-nav">
+            <a href="{% url 'home' %}" class="nav-item {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'detalle_memo' %}active{% endif %}">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                <span>Inicio</span>
+            </a>
+            <a href="{% url 'calendario' %}" class="nav-item {% if request.resolver_match.url_name == 'calendario' %}active{% endif %}">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Calendario</span>
+            </a>
+            <a href="{% url 'ajustes' %}" class="nav-item {% if request.resolver_match.url_name == 'ajustes' %}active{% endif %}">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span>Ajustes</span>
+            </a>
+        </nav>
+
+    </div>
+
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function toggleMemo(memoId, element, e) {
+            if (e) {
+                e.stopPropagation();
+            }
+
+            const taskBox = element.closest('.task-item-box');
+            
+            if (taskBox) {
+                taskBox.style.opacity = '0';
+                taskBox.style.transform = 'scale(0.97)';
+                taskBox.style.transition = 'all 0.25s ease';
+            }
+
+            fetch(`/memo/${memoId}/toggle/`, {
+                method: 'POST',
+                headers: { 
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const listaPendientes = document.getElementById('lista-pendientes');
+                    const listaCompletadas = document.getElementById('lista-completadas');
+                    
+                    if (listaPendientes && listaCompletadas && taskBox) {
+                        setTimeout(() => {
+                            if (data.completado) {
+                                taskBox.style.borderLeft = '4px solid #48484a';
+                                element.checked = true;
+                                
+                                const titleSpan = taskBox.querySelector('.memo-title-text');
+                                if (titleSpan) {
+                                    titleSpan.style.textDecoration = 'line-through';
+                                    titleSpan.style.color = '#8e8e93';
+                                }
+                                
+                                taskBox.classList.remove('alerta-inminente');
+                                listaCompletadas.insertBefore(taskBox, listaCompletadas.firstChild);
+                                
+                                const emptyMsg = listaCompletadas.querySelector('p');
+                                if (emptyMsg) emptyMsg.remove();
+                            } else {
+                                taskBox.style.borderLeft = '4px solid #ffffff';
+                                element.checked = false;
+                                
+                                const titleSpan = taskBox.querySelector('.memo-title-text');
+                                if (titleSpan) {
+                                    titleSpan.style.textDecoration = 'none';
+                                    titleSpan.style.color = '#ffffff';
+                                }
+                                
+                                listaPendientes.appendChild(taskBox);
+                                
+                                const emptyMsg = listaPendientes.querySelector('p');
+                                if (emptyMsg) emptyMsg.remove();
+                            }
+                            
+                            setTimeout(() => {
+                                taskBox.style.opacity = data.completado ? '0.75' : '1';
+                                taskBox.style.transform = 'scale(1)';
+                            }, 50);
+
+                        }, 200);
+                    } else {
+                        window.location.reload();
+                    }
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+            });
+        }
+
+        function eliminarMemo(memoId, element, e) {
+            if (e) e.stopPropagation();
+            
+            if (confirm('¿Deseas eliminar este recordatorio?')) {
+                const taskItem = element.closest('.task-item-box');
+                if (taskItem) {
+                    taskItem.style.opacity = '0';
+                    taskItem.style.transform = 'scale(0.9)';
+                    taskItem.style.transition = 'all 0.3s ease';
+                }
+                
+                fetch(`/memo/${memoId}/eliminar/`, {
+                    method: 'POST',
+                    headers: { 
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success' && taskItem) {
+                        setTimeout(() => taskItem.remove(), 300);
+                    } else {
+                        window.location.reload();
+                    }
+                });
+            }
+        }
+
+        function crearMemo(event, slug, colorTexto) {
+            event.preventDefault();
+            const tituloInput = document.getElementById('memo-titulo');
+            const fechaInput = document.getElementById('memo-fecha');
+            const formData = new FormData();
+            formData.append('titulo', tituloInput.value);
+            formData.append('fecha', fechaInput.value);
+
+            fetch(`/ambito/${slug}/crear/`, {
+                method: 'POST',
+                body: formData,
+                headers: { 
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    window.location.reload();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

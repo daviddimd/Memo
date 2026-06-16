@@ -1,0 +1,352 @@
+{% extends 'base.html' %}
+
+{% block title %}Memo - Inicio{% endblock %}
+
+{% block content %}
+<div id="screen-home" class="screen active" style="padding: 0 0 90px 0; display: flex; flex-direction: column; position: relative;">
+    
+    <div id="camera-flash" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #ffffff; z-index: 9999; pointer-events: none;"></div>
+
+    <div class="top-bar">
+        <div class="app-title">Memo</div>
+        <div class="icon-profile" onclick="openProfileModal()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+        </div>
+    </div>
+    
+    <div class="content" style="flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 28px;">
+        
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 220px; position: relative;">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                
+                <button id="cam-btn" onclick="togglePhotoCapture()" style="width: 60px; height: 60px; border-radius: 50%; background: #1c1c1e; border: 1px solid #2c2c2e; color: #0a84ff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,0.3); transition: all 0.3s ease;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                </button>
+
+                <button onclick="toggleQuickAction()" style="width: 110px; height: 110px; border-radius: 50%; background: #1c1c1e; border: 1px solid #2c2c2e; color: #ffffff; font-size: 42px; font-weight: 300; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(0,0,0,0.4); transition: transform 0.2s ease;">
+                    <span id="plus-icon" style="transition: transform 0.3s ease;">＋</span>
+                </button>
+                
+                <button id="mic-btn" onclick="toggleAudioRecording()" style="width: 60px; height: 60px; border-radius: 50%; background: #1c1c1e; border: 1px solid #2c2c2e; color: #ff453a; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,0.3); transition: all 0.3s ease;">
+                    <svg id="mic-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 1v11a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4z" style="display:none;"></path>
+                        <rect x="9" y="2" width="6" height="12" rx="3" ry="3"></rect>
+                        <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </button>
+            </div>
+            <div id="action-label" style="margin-top: 16px; font-size: 14px; color: #8e8e93; font-weight: 500; letter-spacing: -0.1px;">Nuevo Recordatorio</div>
+        </div>
+
+        <div id="quick-action-panel" style="display: none; background: #1c1c1e; padding: 20px; border-radius: 16px; border: 1px solid #2c2c2e; animation: loginFade 0.3s ease both;">
+            <form id="quick-memo-form" method="POST" action="{% url 'home' %}" style="display: flex; flex-direction: column; gap: 16px;">
+                {% csrf_token %}
+                <input type="hidden" id="is-audio-input" name="es_audio" value="false">
+                <input type="hidden" id="is-photo-input" name="es_foto" value="false">
+                
+                <input type="text" id="form-titulo" name="titulo" placeholder="¿Qué deseas recordar?" required 
+                       style="background: transparent; border: none; border-bottom: 1px solid #2c2c2e; padding: 8px 0; color: #ffffff; font-size: 16px; outline: none; font-family: inherit;">
+                
+                <textarea id="form-descripcion" name="descripcion" placeholder="Notas adicionales o detalles específicos..." rows="2"
+                          style="background: transparent; border: none; border-bottom: 1px solid #2c2c2e; padding: 8px 0; color: #ffffff; font-size: 14px; outline: none; font-family: inherit; resize: none;"></textarea>
+
+                <div style="display: flex; gap: 12px;">
+                    <input type="date" name="fecha" required
+                           style="flex: 1; background: #2c2c2e; border: none; padding: 10px; border-radius: 8px; color: #ffffff; font-size: 14px; outline: none; font-family: inherit; color-scheme: dark;">
+                    
+                    <select name="ambito" required style="flex: 1; background: #2c2c2e; border: none; padding: 10px; border-radius: 8px; color: #ffffff; font-size: 14px; outline: none; font-family: inherit;">
+                        <option value="" disabled selected>Ámbito</option>
+                        {% for ambito in ambitos %}
+                            <option value="{{ ambito.id }}">{{ ambito.icono }} {{ ambito.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div style="display: flex; gap: 12px; margin-top: 4px;">
+                    <button id="discard-media-btn" type="button" onclick="discardMediaNotification()" style="display: none; flex: 1; background: #2c2c2e; color: #ff453a; border: 1px solid rgba(255, 69, 58, 0.2); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 15px; transition: background-color 0.2s;">
+                        Descartar
+                    </button>
+                    <button type="submit" style="flex: 2; background: #ffffff; color: #000000; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 15px;">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div>
+            <div style="font-size: 13px; font-weight: 600; color: #8e8e93; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Mis Ámbitos</div>
+            <div class="grid-ambitos" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                {% for ambito in ambitos %}
+                <a href="{% url 'ver_ambito' ambito.slug %}" class="folder-card" style="background-color: {{ ambito.color_fondo }}; color: {{ ambito.color_texto }}; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; height: 85px; text-decoration: none; font-weight: 600; font-size: 15px; box-sizing: border-box;">
+                    <span style="font-size: 24px;">{{ ambito.icono }}</span>
+                    {{ ambito.nombre }}
+                </a>
+                {% empty %}
+                    <p style="font-size:14px; color:#8e8e93; text-align:center; grid-column: span 2; margin: 10px 0;">No hay ámbitos creados.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div style="font-size: 13px; font-weight: 600; color: #8e8e93; text-transform: uppercase; letter-spacing: 0.5px;">Próximas Tareas</div>
+                <a href="{% url 'calendario' %}" style="color: #0a84ff; font-size: 13px; font-weight: 500; text-decoration: none;">Ver más</a>
+            </div>
+            
+            <div id="lista-pendientes" class="task-list" style="display: flex; flex-direction: column; gap: 12px;">
+                {% for memo in memos_proximos %}
+                <div class="task-item-box {% if memo.tiempo_restante == 'Hoy' and not memo.completado %}alerta-inminente{% endif %}" 
+                     onclick="location.href='{% url 'detalle_memo' memo.id %}'"
+                     style="background: #1c1c1e; padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; border-left: 4px solid {{ memo.ambito.color_texto|default:'#ffffff' }}; transition: all 0.3s ease; cursor: pointer;">
+                    
+                    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                        <div style="display: flex; align-items: center; gap: 14px; flex: 1;">
+                            <input type="checkbox" onclick="toggleMemo({{ memo.id }}, this, event)" {% if memo.completado %}checked{% endif %} style="width: 20px; height: 20px; accent-color: #ffffff;">
+                            
+                            <div style="display: flex; flex-direction: column; gap: 2px;">
+                                <span class="memo-title-text" style="font-size: 15px; font-weight: 500; color: #ffffff; {% if memo.completado %}text-decoration: line-through; color: #8e8e93;{% endif %}">
+                                    {% if memo.tiempo_restante == 'Hoy' and not memo.completado %}⚠️ {% endif %}{{ memo.titulo }}
+                                </span>
+                                <span class="memo-ambito-text" style="font-size: 12px; color: #8e8e93;">
+                                    {% if memo.tiempo_restante == 'Hoy' and not memo.completado %}
+                                        <span style="color: #ff453a; font-weight: 600;">ENTREGA INMINENTE</span>
+                                    {% else %}
+                                        {{ memo.ambito.nombre }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            {% if memo.descripcion %}
+                            <button onclick="toggleDescription(this, event)" style="background: #2c2c2e; border: none; color: #0a84ff; font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-family: inherit;">Notas</button>
+                            {% endif %}
+                            <div style="font-size: 12px; font-weight: 600; color: {{ memo.color_tiempo }}; font-variant-numeric: tabular-nums;">
+                                {{ memo.tiempo_restante }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if memo.descripcion %}
+                    <div class="memo-desc-panel" style="display: none; background: #2c2c2e; padding: 12px; border-radius: 8px; margin-left: 34px; font-size: 13px; color: #d1d1d6; line-height: 1.4;">
+                        {{ memo.descripcion }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                    <p style='font-size:14px; color:#8e8e93; text-align:center; margin-top: 4px;'>No tienes tareas programadas.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div style="font-size: 13px; font-weight: 600; color: #8e8e93; text-transform: uppercase; letter-spacing: 0.5px;">Completadas Recientemente</div>
+                <a href="{% url 'calendario' %}" style="color: #34c759; font-size: 13px; font-weight: 500; text-decoration: none;">Ver todos</a>
+            </div>
+            
+            <div id="lista-completadas" class="task-list" style="display: flex; flex-direction: column; gap: 12px;">
+                {% for memo in memos_completados %}
+                <div class="task-item-box" 
+                     onclick="location.href='{% url 'detalle_memo' memo.id %}'"
+                     style="background: #1c1c1e; padding: 16px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid #48484a; opacity: 0.75; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 14px; flex: 1;">
+                        <input type="checkbox" onclick="toggleMemo({{ memo.id }}, this, event)" checked style="width: 20px; height: 20px; accent-color: #34c759;">
+                        
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <span class="memo-title-text" style="font-size: 15px; font-weight: 500; color: #8e8e93; text-decoration: line-through;">
+                                {{ memo.titulo }}
+                            </span>
+                            <span class="memo-ambito-text" style="font-size: 12px; color: #48484a;">
+                                {{ memo.ambito.nombre }}
+                            </span>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; font-weight: 500; color: #34c759;">
+                        Listo {{ memo.fecha_finalizado }}
+                    </div>
+                </div>
+                {% empty %}
+                    <p style='font-size:14px; color:#48484a; text-align:center; margin-top: 4px;'>Aún no has completado tareas hoy.</p>
+                {% endfor %}
+            </div>
+        </div>
+        
+    </div>
+
+    <div id="profile-modal" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 32px; box-sizing: border-box;">
+        <div style="background: #1c1c1e; width: 100%; padding: 28px; border-radius: 20px; border: 1px solid #2c2c2e; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px;">
+            <div style="background: #2c2c2e; width: 90px; height: 90px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="location.href='{% url 'cambiar_modo' 'estudio' %}'">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </div>
+            <div>
+                <div style="font-size: 20px; font-weight: 600; color: #ffffff;">David</div>
+                <div style="font-size: 14px; color: #8e8e93; margin-top: 4px;">Estudiante</div>
+            </div>
+            <div style="width: 100%; height: 1px; background: #2c2c2e; margin: 8px 0;"></div>
+            <div style="text-align: left; width: 100%; display: flex; flex-direction: column; gap: 8px; font-size: 14px;">
+                <div style="display: flex; justify-content: space-between;"><span style="color: #8e8e93;">Carrera:</span><span style="color: #ffffff; font-weight: 500;">Ing. Civil en Informática</span></div>
+                <div style="display: flex; justify-content: space-between;"><span style="color: #8e8e93;">Institución:</span><span style="color: #ffffff; font-weight: 500;">Universidad de Talca</span></div>
+                <div style="display: flex; justify-content: space-between;"><span style="color: #34c759;">Estado:</span><span style="color: #34c759; font-weight: 500;">Regular ✓</span></div>
+            </div>
+            <button onclick="closeProfileModal()" style="margin-top: 16px; width: 100%; padding: 12px; background: #ffffff; color: #000000; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; font-family: inherit;">Volver</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let recordingInterval;
+    let seconds = 0;
+    let isRecording = false;
+
+    // Acción para nueva Tarea de Texto
+    function toggleQuickAction() {
+        const panel = document.getElementById('quick-action-panel');
+        const plusIcon = document.getElementById('plus-icon');
+        const discardBtn = document.getElementById('discard-media-btn');
+        document.getElementById('is-audio-input').value = "false";
+        document.getElementById('is-photo-input').value = "false";
+        
+        if (panel.style.display === 'none') {
+            panel.style.display = 'block';
+            plusIcon.style.transform = 'rotate(45deg)';
+            document.getElementById('form-titulo').value = "";
+            document.getElementById('form-titulo').placeholder = "¿Qué deseas recordar?";
+            discardBtn.style.display = 'none';
+        } else {
+            resetMediaState();
+        }
+    }
+
+    // Acción para nueva Foto (Simulación Flash)
+    function togglePhotoCapture() {
+        const panel = document.getElementById('quick-action-panel');
+        const discardBtn = document.getElementById('discard-media-btn');
+        const flash = document.getElementById('camera-flash');
+        const label = document.getElementById('action-label');
+        const plusIcon = document.getElementById('plus-icon');
+
+        // Efecto Flash CSS
+        flash.style.display = 'block';
+        flash.style.opacity = '1';
+        
+        // Transición de desvanecimiento rápida
+        setTimeout(() => {
+            flash.style.transition = 'opacity 0.5s ease-out';
+            flash.style.opacity = '0';
+            
+            setTimeout(() => {
+                flash.style.display = 'none';
+                flash.style.transition = ''; // Limpiamos transición
+                
+                // Abrimos panel prellenado
+                document.getElementById('is-photo-input').value = "true";
+                document.getElementById('is-audio-input').value = "false";
+                document.getElementById('form-titulo').value = "📷 Foto capturada";
+                
+                label.style.color = '#0a84ff';
+                label.innerText = "Imagen lista para guardar";
+                
+                panel.style.display = 'block';
+                discardBtn.style.display = 'block';
+                plusIcon.style.transform = 'rotate(45deg)';
+
+            }, 500);
+        }, 50);
+    }
+
+    // Acción para Grabación de Audio
+    function toggleAudioRecording() {
+        const micBtn = document.getElementById('mic-btn');
+        const label = document.getElementById('action-label');
+        const panel = document.getElementById('quick-action-panel');
+        const discardBtn = document.getElementById('discard-media-btn');
+        const plusIcon = document.getElementById('plus-icon');
+        
+        if (!isRecording) {
+            isRecording = true;
+            seconds = 0;
+            micBtn.style.background = '#ff453a';
+            micBtn.style.color = '#ffffff';
+            micBtn.style.transform = 'scale(1.15)';
+            label.style.color = '#ff453a';
+            label.innerText = "Grabando... 0:00";
+            
+            recordingInterval = setInterval(() => {
+                seconds++;
+                let secStr = seconds < 10 ? '0' + seconds : seconds;
+                label.innerText = `Grabando... 0:${secStr}`;
+            }, 1000);
+        } else {
+            isRecording = false;
+            clearInterval(recordingInterval);
+            
+            micBtn.style.background = '#1c1c1e';
+            micBtn.style.color = '#ff453a';
+            micBtn.style.transform = 'scale(1)';
+            label.style.color = '#8e8e93';
+            label.innerText = "Audio capturado";
+            
+            let secStr = seconds < 10 ? '0' + seconds : seconds;
+            
+            panel.style.display = 'block';
+            discardBtn.style.display = 'block';
+            document.getElementById('is-audio-input').value = "true";
+            document.getElementById('is-photo-input').value = "false";
+            document.getElementById('form-titulo').value = `🎙️ Audio nota (0:${secStr})`;
+            plusIcon.style.transform = 'rotate(45deg)';
+        }
+    }
+
+    // Unificación de la función de descarte para audio y fotos
+    function discardMediaNotification() {
+        resetMediaState();
+    }
+
+    // Helper para limpiar el formulario y devolver el Home a su estado base
+    function resetMediaState() {
+        document.getElementById('quick-memo-form').reset();
+        document.getElementById('action-label').style.color = '#8e8e93';
+        document.getElementById('action-label').innerText = "Nuevo Recordatorio";
+        document.getElementById('plus-icon').style.transform = 'rotate(0deg)';
+        document.getElementById('quick-action-panel').style.display = 'none';
+        document.getElementById('discard-media-btn').style.display = 'none';
+        document.getElementById('is-audio-input').value = "false";
+        document.getElementById('is-photo-input').value = "false";
+    }
+
+    function toggleDescription(btnElement, e) {
+        if (e) e.stopPropagation();
+        const taskBox = btnElement.closest('.task-item-box');
+        const descPanel = taskBox.querySelector('.memo-desc-panel');
+        if (descPanel.style.display === 'none') {
+            descPanel.style.display = 'block';
+            btnElement.style.background = '#0a84ff';
+            btnElement.style.color = '#ffffff';
+        } else {
+            descPanel.style.display = 'none';
+            btnElement.style.background = '#2c2c2e';
+            btnElement.style.color = '#0a84ff';
+        }
+    }
+
+    function openProfileModal() {
+        document.getElementById('profile-modal').style.display = 'flex';
+    }
+
+    function closeProfileModal() {
+        document.getElementById('profile-modal').style.display = 'none';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Memo - Ajustes{% endblock %}
+
+{% block content %}
+<div id="screen-settings" class="screen active">
+    <div class="top-bar">
+        <div class="app-title">Ajustes</div>
+        <div style="width: 24px;"></div>
+    </div>
+    
+    <div class="content" style="flex: 1; overflow-y: auto; padding: 24px 0;">
+        <div style="font-size: 13px; font-weight: 600; color: #8e8e93; margin-left: 32px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Modos de Enfoque</div>
+        
+        <div class="menu-list" style="margin-bottom: 24px;">
+            <a href="{% url 'cambiar_modo' 'normal' %}" class="menu-item" style="color: {% if request.session.modo_activo == 'normal' or not request.session.modo_activo %}#ffffff{% else %}#8e8e93{% endif %};">
+                Modo estándar <span>🏠 {% if request.session.modo_activo == 'normal' or not request.session.modo_activo %}✓{% endif %}</span>
+            </a>
+            <a href="{% url 'cambiar_modo' 'estudio' %}" class="menu-item" style="color: {% if request.session.modo_activo == 'estudio' %}#0a84ff{% else %}#8e8e93{% endif %};">
+                Modo estudio <span>📚 {% if request.session.modo_activo == 'estudio' %}✓{% endif %}</span>
+            </a>
+            <a href="{% url 'cambiar_modo' 'externo' %}" class="menu-item" style="color: {% if request.session.modo_activo == 'externo' %}#ff9500{% else %}#8e8e93{% endif %};">
+                Modo externo <span>🚶‍♂️ {% if request.session.modo_activo == 'externo' %}✓{% endif %}</span>
+            </a>
+        </div>
+        
+        <div style="font-size: 13px; font-weight: 600; color: #8e8e93; margin-left: 32px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Cuenta</div>
+        <div class="menu-list">
+            <div class="menu-item">Usuario <span style="color: #8e8e93;">{{ request.user.username }}</span></div>
+            <a href="{% url 'logout' %}" class="menu-item danger">Cerrar sesión <span>🚪</span></a>
+        </div>
+    </div>
+</div>
+{% endblock %}
